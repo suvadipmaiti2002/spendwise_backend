@@ -1,10 +1,16 @@
-
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.core.exceptions import ConflictError, ForbiddenError, NotFoundError
 from src.repositories.category_repository import CategoryRepository
 from src.schemas.category import CategoryCreate, CategoryUpdate
+
+
+class DuplicateCategoryError(ConflictError):
+    """Raised when a user tries to create or rename to an existing category name."""
+
+    error_code = "duplicate_category"
 
 
 class CategoryService:
@@ -20,9 +26,19 @@ class CategoryService:
         user_id: UUID,
         category_data: CategoryCreate,
     ):
+        normalized_name = category_data.name.strip()
+        existing = await self.category_repository.get_existing_by_name(
+            user_id,
+            normalized_name,
+        )
+        if existing is not None:
+            raise DuplicateCategoryError(
+                f"Category '{existing.name}' already exists"
+            )
+
         try:
             category = await self.category_repository.create({
-                "name": category_data.name,
+                "name": normalized_name,
                 "user_id": user_id,
                 "is_default": False,
             })
@@ -45,9 +61,10 @@ class CategoryService:
         )
 
         if category is None:
-            raise ValueError("Category not found")
+            raise NotFoundError("Category not found")
 
         return category
+
     async def update_category(
         self,
         category_id: UUID,
@@ -60,15 +77,26 @@ class CategoryService:
         )
 
         if category is None:
-            raise ValueError("Category not found")
+            raise NotFoundError("Category not found")
 
         if category.is_default:
-            raise ValueError("Default categories cannot be updated")
+            raise ForbiddenError("Default categories cannot be updated")
+
+        normalized_name = category_data.name.strip()
+        existing = await self.category_repository.get_existing_by_name(
+            user_id,
+            normalized_name,
+            exclude_category_id=category_id,
+        )
+        if existing is not None:
+            raise DuplicateCategoryError(
+                f"Category '{existing.name}' already exists"
+            )
 
         try:
             updated_category = await self.category_repository.update(
                 category_id,
-                category_data.model_dump(exclude_unset=True),
+                {"name": normalized_name},
             )
 
             await self.db.commit()
@@ -89,16 +117,16 @@ class CategoryService:
         )
 
         if category is None:
-            raise ValueError("Category not found")
+            raise NotFoundError("Category not found")
 
         if category.is_default:
-            raise ValueError("Default categories cannot be deleted")
+            raise ForbiddenError("Default categories cannot be deleted")
 
         try:
             success = await self.category_repository.delete(category_id)
 
             if not success:
-                raise ValueError("Failed to delete category")
+                raise NotFoundError("Category not found")
 
             await self.db.commit()
             return success

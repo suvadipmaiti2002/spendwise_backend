@@ -1,23 +1,19 @@
-
 from datetime import date
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.db.session import get_db_session
 from src.db.models import User
+from src.db.session import get_db_session
 from src.dependencies.auth import get_current_user
-
 from src.schemas.transaction import (
     TransactionCreate,
-    TransactionUpdate,
     TransactionResponse,
     TransactionType,
+    TransactionUpdate,
 )
-
 from src.services.transaction_service import TransactionService
-
 
 router = APIRouter(
     prefix="/transactions",
@@ -37,18 +33,7 @@ async def create_transaction(
     db: AsyncSession = Depends(get_db_session),
 ):
     service = TransactionService(db)
-
-    try:
-        return await service.create_transaction(
-            current_user.id,
-            transaction_data,
-        )
-
-    except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=str(exc),
-        )
+    return await service.create_transaction(current_user.id, transaction_data)
 
 
 # GET all transactions with filters and pagination
@@ -64,23 +49,15 @@ async def get_transactions(
     db: AsyncSession = Depends(get_db_session),
 ):
     service = TransactionService(db)
-
-    try:
-        return await service.get_transactions(
-            user_id=current_user.id,
-            page=page,
-            limit=limit,
-            transaction_type=transaction_type,
-            category_id=category_id,
-            start_date=start_date,
-            end_date=end_date,
-        )
-
-    except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=str(exc),
-        )
+    return await service.get_transactions(
+        user_id=current_user.id,
+        page=page,
+        limit=limit,
+        transaction_type=transaction_type,
+        category_id=category_id,
+        start_date=start_date,
+        end_date=end_date,
+    )
 
 
 # GET transaction by ID
@@ -91,18 +68,7 @@ async def get_transaction(
     db: AsyncSession = Depends(get_db_session),
 ):
     service = TransactionService(db)
-
-    try:
-        return await service.get_transaction(
-            transaction_id,
-            current_user.id,
-        )
-
-    except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=str(exc),
-        )
+    return await service.get_transaction(transaction_id, current_user.id)
 
 
 # UPDATE transaction
@@ -117,26 +83,11 @@ async def update_transaction(
     db: AsyncSession = Depends(get_db_session),
 ):
     service = TransactionService(db)
-
-    try:
-        return await service.update_transaction(
-            transaction_id,
-            current_user.id,
-            transaction_data,
-        )
-
-    except ValueError as exc:
-        message = str(exc)
-
-        if message == "Transaction not found":
-            status_code = status.HTTP_404_NOT_FOUND
-        else:
-            status_code = status.HTTP_400_BAD_REQUEST
-
-        raise HTTPException(
-            status_code=status_code,
-            detail=message,
-        )
+    return await service.update_transaction(
+        transaction_id,
+        current_user.id,
+        transaction_data,
+    )
 
 
 # DELETE transaction
@@ -147,17 +98,5 @@ async def delete_transaction(
     db: AsyncSession = Depends(get_db_session),
 ):
     service = TransactionService(db)
-
-    try:
-        await service.delete_transaction(
-            transaction_id,
-            current_user.id,
-        )
-
-        return {"message": "Transaction deleted successfully"}
-
-    except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=str(exc),
-        )
+    await service.delete_transaction(transaction_id, current_user.id)
+    return {"message": "Transaction deleted successfully"}

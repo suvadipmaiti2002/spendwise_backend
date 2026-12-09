@@ -3,6 +3,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.core.exceptions import BadRequestError
 from src.repositories.dashboard_repository import DashboardRepository
 
 
@@ -22,14 +23,18 @@ class DashboardService:
 
         # 1. Validate date range
         if start_date > end_date:
-            raise ValueError("Start date cannot be after end date")
+            raise BadRequestError(
+                "Start date cannot be after end date",
+                error_code="invalid_date_range",
+            )
 
         # 2. Validate chart grouping
         allowed_grouping = ["day", "week", "month"]
 
         if group_by not in allowed_grouping:
-            raise ValueError(
-                "Invalid group_by. Allowed values: day, week, month"
+            raise BadRequestError(
+                "Invalid group_by. Allowed values: day, week, month",
+                error_code="invalid_group_by",
             )
 
         # 3. Get summary

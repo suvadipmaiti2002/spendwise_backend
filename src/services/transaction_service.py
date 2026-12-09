@@ -1,16 +1,15 @@
-
 from datetime import date
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.repositories.transaction_repository import TransactionRepository
+from src.core.exceptions import BadRequestError, NotFoundError
 from src.repositories.category_repository import CategoryRepository
-
+from src.repositories.transaction_repository import TransactionRepository
 from src.schemas.transaction import (
     TransactionCreate,
-    TransactionUpdate,
     TransactionType,
+    TransactionUpdate,
 )
 
 
@@ -34,7 +33,7 @@ class TransactionService:
         )
 
         if category is None:
-            raise ValueError("Invalid category")
+            raise BadRequestError("Invalid category", error_code="invalid_category")
 
         try:
             transaction = await self.transaction_repository.create({
@@ -66,7 +65,10 @@ class TransactionService:
         end_date: date | None = None,
     ):
         if start_date and end_date and start_date > end_date:
-            raise ValueError("Start date cannot be after end date")
+            raise BadRequestError(
+                "Start date cannot be after end date",
+                error_code="invalid_date_range",
+            )
 
         return await self.transaction_repository.get_user_transactions(
             user_id=user_id,
@@ -90,7 +92,7 @@ class TransactionService:
         )
 
         if transaction is None:
-            raise ValueError("Transaction not found")
+            raise NotFoundError("Transaction not found")
 
         return transaction
 
@@ -101,24 +103,24 @@ class TransactionService:
         user_id: UUID,
         transaction_data: TransactionUpdate,
     ):
-        # First check transaction ownership
         transaction = await self.transaction_repository.get_user_transaction(
             transaction_id,
             user_id,
         )
 
         if transaction is None:
-            raise ValueError("Transaction not found")
+            raise NotFoundError("Transaction not found")
 
-        # Get only the fields provided in the request
         update_data = transaction_data.model_dump(exclude_unset=True)
 
-        # Validate category if user is changing it
         if "category_id" in update_data:
             category_id = update_data["category_id"]
 
             if category_id is None:
-                raise ValueError("Category cannot be empty")
+                raise BadRequestError(
+                    "Category cannot be empty",
+                    error_code="invalid_category",
+                )
 
             category = await self.category_repository.get_user_category(
                 category_id,
@@ -126,7 +128,10 @@ class TransactionService:
             )
 
             if category is None:
-                raise ValueError("Invalid category")
+                raise BadRequestError(
+                    "Invalid category",
+                    error_code="invalid_category",
+                )
 
         try:
             updated_transaction = await self.transaction_repository.update(
@@ -147,18 +152,16 @@ class TransactionService:
         transaction_id: UUID,
         user_id: UUID,
     ):
-        # First check transaction ownership
         transaction = await self.transaction_repository.get_user_transaction(
             transaction_id,
             user_id,
         )
 
         if transaction is None:
-            raise ValueError("Transaction not found")
+            raise NotFoundError("Transaction not found")
 
         try:
             await self.transaction_repository.delete(transaction_id)
-
             await self.db.commit()
             return True
 

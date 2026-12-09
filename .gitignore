@@ -11,3 +11,6 @@ wheels/
 
 #env files
 .env
+.env.local
+.env.prod
+client_secret_*.json

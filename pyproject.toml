@@ -9,10 +9,13 @@ dependencies = [
     "asyncpg>=0.32.0",
     "email-validator>=2.4.0",
     "fastapi>=0.165.1",
+    "google-auth>=2.63.3",
+    "httpx>=0.29.0",
     "loguru>=0.8.0",
     "pwdlib[argon2]>=0.4.2",
     "pydantic-settings>=2.16.4",
     "pyjwt>=2.15.1",
+    "requests>=2.34.2",
     "sqlalchemy[asyncio]>=2.1.9",
     "tzdata>=2026.6",
     "uvicorn[standard]>=0.55.0",
@@ -20,6 +23,5 @@ dependencies = [
 
 [dependency-groups]
 dev = [
-    "httpx>=0.29.0",
     "pytest>=9.2.0",
 ]
