@@ -8,6 +8,7 @@ from .user import (
     UserRegister,
     UserResponse,
     VerifyOtpRequest,
+    GoogleTokenLoginRequest,
 )
 from .category import CategoryCreate, CategoryUpdate, CategoryResponse
 from .transaction import TransactionCreate, TransactionUpdate, TransactionResponse
@@ -28,4 +29,5 @@ _all__ = [
     "TransactionCreate",
     "TransactionUpdate",
     "TransactionResponse",
+    "GoogleTokenLoginRequest",
 ]

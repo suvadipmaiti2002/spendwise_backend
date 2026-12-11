@@ -72,3 +72,11 @@ class ResetPasswordRequest(BaseModel):
         max_length=128,
         description="The new password for the account",
     )
+
+
+class GoogleTokenLoginRequest(BaseModel):
+    id_token: str = Field(
+        ...,
+        min_length=10,
+        description="Google ID token obtained by the mobile SDK",
+    )

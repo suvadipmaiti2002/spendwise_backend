@@ -24,6 +24,7 @@ from src.db.session import get_db_session
 from src.dependencies.auth import get_current_user
 from src.schemas.user import (
     ForgotPasswordRequest,
+    GoogleTokenLoginRequest,
     RegisterResponse,
     ResendOtpRequest,
     ResetPasswordRequest,
@@ -235,3 +236,23 @@ async def get_profile(
     current_user: User = Depends(get_current_user),
 ):
     return current_user
+
+
+@auth_router.post("/google/token", response_model=TokenResponse)
+async def google_token_login(
+    payload: GoogleTokenLoginRequest,
+    db: AsyncSession = Depends(get_db_session),
+):
+    """Verify a Google ID token from mobile and issue a SpendWise JWT."""
+    try:
+        google_user = await verify_google_id_token(payload.id_token)
+        user = await AuthService(db).authenticate_with_google(
+            google_id=google_user.google_id,
+            email=google_user.email,
+        )
+    except ServiceUnavailableError:
+        raise
+    except ValueError as exc:
+        raise UnauthorizedError(str(exc), error_code="oauth_failed") from exc
+
+    return AuthService.issue_token_for_user(user.id)
